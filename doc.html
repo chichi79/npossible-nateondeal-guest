@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>네이트온딜 비회원 결제 설명</title>
+  <style>
+    body { margin: 0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: #f3f1ee; color: #1c1917; line-height: 1.6; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 28px 0 8px; }
+    p { margin: 0 0 10px; }
+    a { color: #5b4bdb; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e7e5e4; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>네이트온딜, 대화 안에서 비회원 결제</h1>
+    <p>네이트온 대화에 올라온 네이트온딜을, 네이트 계정이 없는 사람이 그 대화 안에서 결제할 수 있게 한 화면입니다.</p>
+    <p>동작하는 화면: <a href="https://chichi79.github.io/npossible-nateondeal-guest/">https://chichi79.github.io/npossible-nateondeal-guest/</a></p>
+    <p>저장소: <a href="https://github.com/chichi79/npossible-nateondeal-guest">https://github.com/chichi79/npossible-nateondeal-guest</a></p>
+
+    <h2>문제</h2>
+    <p>대화에서 딜을 연 사람이 계정이 없으면 구매하기가 로그인과 회원가입에서 멈춥니다. 결제는 시작되지 않습니다.</p>
+
+    <h2>가능한 것</h2>
+    <p>비회원 경로는 받는 사람, 휴대폰, 주소, 결제만 받습니다. 결제가 되면 같은 네이트온 대화에 주문번호 한 줄이 남습니다. 조회는 주문번호와 휴대폰 뒤 4자리입니다. 회원 계정은 만들지 않습니다.</p>
+    <p>계정이 없는 방문자 6명을 같은 규칙으로 세면, 지금 구매는 결제 0/6이고 비회원 구매는 6/6입니다. 화면의 판정 문구가 이 수를 그대로 보여 줍니다.</p>
+
+    <h2>아직 안 되는 것</h2>
+    <p>쿠폰, 적립, 주소록은 회원만 됩니다. 비회원 화면에는 그 버튼이 없습니다.</p>
+
+    <h2>운영</h2>
+    <p>추가 회원 데이터베이스는 없습니다. 주문 1건은 주문번호, 휴대폰, 주소만 저장합니다.</p>
+
+    <h2>화면에서 확인하는 법</h2>
+    <table>
+      <tr><th>경로</th><th>눌러 볼 것</th><th>결과</th></tr>
+      <tr><td>지금 구매</td><td>구매하기, 그다음 로그인</td><td>계정이 없어 결제가 시작되지 않음</td></tr>
+      <tr><td>비회원 구매</td><td>비회원으로 결제, 그다음 결제하기</td><td>대화에 주문번호가 남음</td></tr>
+    </table>
+    <p>이름, 휴대폰 10자리, 주소, 결제 중 하나를 비우면 비회원 결제도 되지 않습니다.</p>
+  </main>
+</body>
+</html>
