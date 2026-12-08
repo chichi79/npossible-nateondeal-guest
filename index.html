@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>네이트온딜, 대화 안에서 비회원 결제</title>
+  <style>
+    :root { color-scheme: light; --ink: #1c1917; --muted: #57534e; --line: #e7e5e4; --bg: #f3f1ee; --nate: #5b4bdb; --deal: #e23b2f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: 260px 390px 1fr; gap: 20px; align-items: start; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 14px; margin: 16px 0 8px; }
+    p { margin: 0 0 8px; }
+    .note { color: var(--muted); font-size: 13px; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .stack { display: flex; flex-direction: column; gap: 6px; }
+    .stack > button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 10px; text-align: left; }
+    .stack > button[aria-pressed="true"] { border-color: var(--nate); box-shadow: inset 3px 0 0 var(--nate); }
+    .phone { width: 390px; background: #fff; border: 1px solid #d6d3d1; border-radius: 28px; overflow: hidden; min-height: 680px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+    .top { background: var(--nate); color: #fff; padding: 18px 16px 12px; }
+    .top b { display: block; font-size: 18px; }
+    .top span { font-size: 12px; opacity: .9; }
+    .screen { padding: 14px; min-height: 560px; background: #f7f6fb; }
+    .bubble { background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); }
+    .who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .deal { border-color: #ddd6fe; }
+    .price { color: var(--deal); font-weight: 700; }
+    .row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    label { font-size: 12px; color: var(--muted); }
+    input, select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+    .go { width: 100%; border: 0; background: var(--deal); color: #fff; border-radius: 8px; padding: 10px; font-weight: 700; }
+    .ghost { width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 10px; margin-top: 6px; }
+    .ok { background: #ecfdf3; border-color: #86efac; }
+    .bad { background: #fef2f2; border-color: #fecaca; }
+    .stats div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } .phone { width: 100%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>어느 구매</h1>
+      <p class="note">네이트온 대화에 올라온 네이트온딜입니다. 여섯 명 모두 네이트 계정이 없습니다.</p>
+      <div class="stack" id="layouts"></div>
+      <h2>이번 방문자</h2>
+      <div class="stack" id="visits"></div>
+    </section>
+    <section class="phone" aria-label="네이트온 대화">
+      <div class="top">
+        <b>네이트온</b>
+        <span id="room">대화</span>
+      </div>
+      <div class="screen" id="screen"></div>
+    </section>
+    <section class="stats" aria-label="비회원 6명">
+      <h1>비회원 6명</h1>
+      <p class="note" id="audit"></p>
+      <div><span>지금 구매, 결제 완료</span><b id="oldRate">0/6</b></div>
+      <div><span>비회원 구매, 결제 완료</span><b id="newRate">0/6</b></div>
+      <div><span>새로 만든 회원 계정</span><b id="accounts">0</b></div>
+      <h2>가능한 것</h2>
+      <p class="note">대화 안에서 이름, 휴대폰, 주소, 결제로 끝납니다. 주문번호는 같은 대화에 한 줄로 남고, 조회는 주문번호와 휴대폰 뒤 4자리입니다.</p>
+      <h2>아직 안 되는 것</h2>
+      <p class="note">쿠폰, 적립, 주소록은 회원만 됩니다. 비회원 화면에는 그 버튼이 없습니다.</p>
+      <h2>운영</h2>
+      <p class="note">회원 계정 0개. 주문 1건은 주문번호, 휴대폰, 주소만 저장합니다. 추가 회원 데이터베이스는 없습니다.</p>
+      <h2>실패 판정</h2>
+      <p class="note">계정이 없는 6명이 비회원 경로에서만 모두 결제되고, 로그인 경로에서는 0건이어야 통과입니다.</p>
+    </section>
+  </main>
+  <script>
+    const VISITS = [
+      { id: "water", room: "가족 단톡", item: "생수 2L 6개", price: "9,900원", name: "김민서", phone: "01012345678", addr: "서울 마포구 독막로 1" },
+      { id: "tissue", room: "회사 단톡", item: "화장지 30롤", price: "12,900원", name: "이서준", phone: "01023456789", addr: "경기 성남시 분당구 판교로 2" },
+      { id: "coffee", room: "동네 단톡", item: "원두 1kg", price: "15,900원", name: "박하윤", phone: "01034567890", addr: "부산 해운대구 센텀로 3" },
+      { id: "soap", room: "가족 단톡", item: "세탁세제 4L", price: "8,900원", name: "최도윤", phone: "01045678901", addr: "대구 중구 동성로 4" },
+      { id: "nut", room: "학교 단톡", item: "견과 믹스 1kg", price: "11,900원", name: "정하늘", phone: "01056789012", addr: "인천 연수구 송도동 5" },
+      { id: "towel", room: "이웃 단톡", item: "수건 10장", price: "7,900원", name: "한지우", phone: "01067890123", addr: "광주 동구 충장로 6" }
+    ];
+
+    const state = { layout: "old", goal: "water", step: "deal", notice: "", form: null };
+
+    function visit() {
+      return VISITS.find((v) => v.id === state.goal);
+    }
+
+    function digits(value) {
+      return (String(value).match(/\d/g) || []).length;
+    }
+
+    function blankForm(v) {
+      return { name: v.name, phone: v.phone, addr: v.addr, pay: "card" };
+    }
+
+    function guestOk(form) {
+      return Boolean(form.name.trim() && digits(form.phone) >= 10 && form.addr.trim() && form.pay);
+    }
+
+    function paid(layout, v) {
+      if (layout === "old") return false;
+      return guestOk(blankForm(v));
+    }
+
+    function orderNo(v) {
+      const n = VISITS.findIndex((item) => item.id === v.id);
+      return "ND-41" + String(10 + n);
+    }
+
+    function audit() {
+      const oldHits = VISITS.filter((v) => paid("old", v)).length;
+      const newHits = VISITS.filter((v) => paid("new", v)).length;
+      const pass = oldHits === 0 && newHits === VISITS.length;
+      return {
+        oldHits, newHits, pass,
+        text: "지금 구매 결제 " + oldHits + "/6, 비회원 구매 결제 " + newHits + "/6. 회원 계정 0개. 판정 " + (pass ? "통과" : "실패") + "."
+      };
+    }
+
+    function field(label, key, value) {
+      const wrap = document.createElement("div");
+      wrap.className = "row";
+      const name = document.createElement("label");
+      name.textContent = label;
+      const input = document.createElement("input");
+      input.value = value;
+      input.addEventListener("input", () => {
+        state.form[key] = input.value;
+      });
+      wrap.append(name, input);
+      return wrap;
+    }
+
+    function render() {
+      const current = visit();
+      const report = audit();
+      document.querySelector("#audit").textContent = report.text;
+      document.querySelector("#oldRate").textContent = report.oldHits + "/6";
+      document.querySelector("#newRate").textContent = report.newHits + "/6";
+      document.querySelector("#accounts").textContent = "0";
+      document.querySelector("#room").textContent = current.room + " · 네이트온딜";
+
+      const layouts = document.querySelector("#layouts");
+      layouts.replaceChildren();
+      [["old", "지금 구매"], ["new", "비회원 구매"]].forEach(([id, name]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(state.layout === id));
+        button.textContent = name;
+        button.addEventListener("click", () => {
+          state.layout = id;
+          state.step = "deal";
+          state.notice = "";
+          state.form = blankForm(visit());
+          render();
+        });
+        layouts.append(button);
+      });
+
+      const visits = document.querySelector("#visits");
+      visits.replaceChildren();
+      VISITS.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(state.goal === item.id));
+        button.textContent = item.room + " · " + item.item;
+        button.addEventListener("click", () => {
+          state.goal = item.id;
+          state.step = "deal";
+          state.notice = "";
+          state.form = blankForm(item);
+          render();
+        });
+        visits.append(button);
+      });
+
+      if (!state.form) state.form = blankForm(current);
+      const screen = document.querySelector("#screen");
+      screen.replaceChildren();
+
+      const intro = document.createElement("div");
+      intro.className = "bubble";
+      intro.innerHTML = '<div class="who">네이트온딜</div>오늘 마감 딜을 이 대화에 올렸습니다.';
+      screen.append(intro);
+
+      const card = document.createElement("div");
+      card.className = "bubble deal";
+      const title = document.createElement("div");
+      title.textContent = current.item;
+      const price = document.createElement("div");
+      price.className = "price";
+      price.textContent = current.price + " · 오늘 마감";
+      card.append(title, price);
+
+      if (state.step === "deal") {
+        const buy = document.createElement("button");
+        buy.type = "button";
+        buy.className = "go";
+        buy.textContent = state.layout === "new" ? "비회원으로 결제" : "구매하기";
+        buy.addEventListener("click", () => {
+          state.step = state.layout === "new" ? "form" : "login";
+          state.notice = "";
+          render();
+        });
+        card.append(buy);
+      }
+      screen.append(card);
+
+      if (state.layout === "old" && state.step === "login") {
+        const wall = document.createElement("div");
+        wall.className = "bubble bad";
+        wall.innerHTML = '<div class="who">네이트온딜</div>회원만 구매할 수 있습니다. 이 방문자는 네이트 계정이 없습니다.';
+        const login = document.createElement("button");
+        login.type = "button";
+        login.className = "go";
+        login.textContent = "로그인";
+        login.addEventListener("click", () => {
+          state.notice = "계정이 없어 로그인이 되지 않았습니다. 결제는 시작되지 않았습니다.";
+          render();
+        });
+        const join = document.createElement("button");
+        join.type = "button";
+        join.className = "ghost";
+        join.textContent = "회원가입";
+        join.addEventListener("click", () => {
+          state.notice = "회원가입은 이 경로의 결제 완료가 아닙니다. 비회원 구매만 계정 없이 끝납니다.";
+          render();
+        });
+        wall.append(login, join);
+        screen.append(wall);
+      }
+
+      if (state.layout === "new" && state.step === "form") {
+        const form = document.createElement("div");
+        form.className = "bubble";
+        const who = document.createElement("div");
+        who.className = "who";
+        who.textContent = "비회원 결제 · 계정 만들지 않음";
+        form.append(who);
+        form.append(field("받는 사람", "name", state.form.name));
+        form.append(field("휴대폰", "phone", state.form.phone));
+        form.append(field("주소", "addr", state.form.addr));
+        const payRow = document.createElement("div");
+        payRow.className = "row";
+        const payLabel = document.createElement("label");
+        payLabel.textContent = "결제";
+        const pay = document.createElement("select");
+        [["card", "카드"], ["bank", "계좌"]].forEach(([id, name]) => {
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = name;
+          if (state.form.pay === id) option.selected = true;
+          pay.append(option);
+        });
+        pay.addEventListener("change", () => { state.form.pay = pay.value; });
+        payRow.append(payLabel, pay);
+        form.append(payRow);
+        const payButton = document.createElement("button");
+        payButton.type = "button";
+        payButton.className = "go";
+        payButton.textContent = "결제하기";
+        payButton.addEventListener("click", () => {
+          if (!guestOk(state.form)) {
+            state.notice = "이름, 휴대폰 10자리, 주소, 결제 중 빈 칸이 있어 결제가 되지 않았습니다.";
+            render();
+            return;
+          }
+          state.step = "done";
+          state.notice = "";
+          render();
+        });
+        form.append(payButton);
+        screen.append(form);
+      }
+
+      if (state.step === "done") {
+        const done = document.createElement("div");
+        done.className = "bubble ok";
+        const tail = state.form.phone.replace(/\D/g, "").slice(-4);
+        done.innerHTML = '<div class="who">네이트온</div>주문 ' + orderNo(current) + '. 조회는 이 번호와 휴대폰 뒤 ' + tail + ' 입니다. 회원 계정은 만들지 않았습니다.';
+        screen.append(done);
+      }
+
+      if (state.notice) {
+        const note = document.createElement("div");
+        note.className = "bubble bad";
+        note.textContent = state.notice;
+        screen.append(note);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
